@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Лаб. №4 — Сортування масивів у JS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Unbounded:wght@300;700;900&display=swap');
+
+:root {
+  --bg: #09090f;
+  --surface: #10101c;
+  --card: #141424;
+  --border: #1e1e38;
+  --accent: #5b5bf0;
+  --accent2: #a855f7;
+  --green: #22d3a0;
+  --yellow: #f5c542;
+  --red: #f55;
+  --text: #e8e8ff;
+  --muted: #5a5a88;
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'Unbounded', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── grid bg ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(91,91,240,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,91,240,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* ── HEADER ── */
+header {
+  padding: 56px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+header .label {
+  font-size: 11px;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+header h1 {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(22px, 4vw, 40px);
+  line-height: 1.1;
+  background: linear-gradient(120deg, #fff 30%, var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header p { color: var(--muted); margin-top: 10px; max-width: 560px; }
+
+/* ── CONTROLS ── */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 36px;
+  align-items: center;
+}
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  padding: 9px 20px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: all .18s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(91,91,240,.4);
+}
+.btn.primary:hover { background: #7070f8; }
+
+.toggle-row { display: flex; gap: 8px; align-items: center; }
+.toggle-label { color: var(--muted); font-size: 11px; letter-spacing:.1em; text-transform: uppercase; }
+
+.radio-group { display: flex; gap: 4px; }
+.radio-group input { display: none; }
+.radio-group label {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .15s;
+}
+.radio-group input:checked + label {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ── SECTION HEADINGS ── */
+.section-title {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── ARRAY DISPLAY ── */
+.array-preview {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 36px;
+  word-break: break-all;
+  color: var(--green);
+  max-height: 80px;
+  overflow: hidden;
+  position: relative;
+  font-size: 12px;
+}
+.array-preview::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 30px;
+  background: linear-gradient(transparent, var(--card));
+}
+
+/* ── RESULTS GRID ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+.result-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+.result-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.result-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  opacity: 0;
+  transition: opacity .2s;
+}
+.result-card:hover::before { opacity: 1; }
+
+.card-method {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: 12px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-key { color: var(--muted); font-size: 11px; }
+.stat-val { font-weight: 700; font-size: 13px; }
+.stat-val.cmp { color: var(--yellow); }
+.stat-val.swp { color: var(--accent2); }
+.stat-val.undef { color: var(--red); }
+.stat-val.order { color: var(--green); font-size: 11px; }
+
+.sorted-preview {
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+  max-height: 44px;
+  overflow: hidden;
+  position: relative;
+}
+.sorted-preview span { color: var(--green); }
+
+/* ── BAR CHART ── */
+.chart-section { margin-bottom: 48px; }
+.chart-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 20px 16px;
+}
+
+.chart-title {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.bars { display: flex; gap: 12px; align-items: flex-end; height: 160px; }
+
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+.bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.bar-fill {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: height .6s cubic-bezier(.22,.68,0,1.2);
+  min-height: 2px;
+}
+.bar-fill.cmp { background: linear-gradient(180deg, var(--yellow), #a07a00); }
+.bar-fill.swp { background: linear-gradient(180deg, var(--accent2), #5a0099); }
+
+.bar-val { font-size: 10px; color: var(--muted); }
+.bar-name { font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; }
+
+.chart-legend { display: flex; gap: 16px; margin-top: 12px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+/* ── LOG ── */
+.log-section { margin-bottom: 48px; }
+#log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  height: 220px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+#log::-webkit-scrollbar { width: 6px; }
+#log::-webkit-scrollbar-track { background: transparent; }
+#log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.log-line { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.03); }
+.log-line .ts { color: var(--muted); margin-right: 8px; }
+.log-line.info .msg { color: var(--text); }
+.log-line.ok .msg { color: var(--green); }
+.log-line.warn .msg { color: var(--yellow); }
+.log-line.err .msg { color: var(--red); }
+.log-line.head .msg { color: var(--accent2); font-weight: 700; letter-spacing: .05em; }
+
+/* ── SPARSE BADGE ── */
+.sparse-badge {
+  display: inline-block;
+  background: rgba(245,85,85,.15);
+  border: 1px solid rgba(245,85,85,.4);
+  color: var(--red);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+/* ── responsive ── */
+@media (max-width: 600px) {
+  .results-grid { grid-template-columns: 1fr; }
+  .bars { gap: 6px; }
+}
+
+/* ── ANIM ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.result-card { animation: fadeUp .35s ease both; }
+.result-card:nth-child(2) { animation-delay: .06s; }
+.result-card:nth-child(3) { animation-delay: .12s; }
+.result-card:nth-child(4) { animation-delay: .18s; }
+.result-card:nth-child(5) { animation-delay: .24s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="label">Лабораторна робота №4 · JavaScript</div>
+    <h1>Бібліотека сортування масивів</h1>
+    <p>Демонстрація п'яти алгоритмів сортування з підрахунком операцій порівняння та обміну / переміщення елементів.</p>
+  </header>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="toggle-row">
+      <span class="toggle-label">Масив:</span>
+      <div class="radio-group">
+        <input type="radio" name="arrType" id="r-dense" value="dense" checked>
+        <label for="r-dense">Звичайний</label>
+        <input type="radio" name="arrType" id="r-sparse" value="sparse">
+        <label for="r-sparse">Розріджений<span class="sparse-badge">sparse</span></label>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Порядок:</span>
+      <div class="radio-group">
+        <input type="radio" name="order" id="r-asc" value="asc" checked>
+        <label for="r-asc">↑ Зростання</label>
+        <input type="radio" name="order" id="r-desc" value="desc">
+        <label for="r-desc">↓ Спадання</label>
+      </div>
+    </div>
+    <button class="btn primary" id="runBtn">▶ Запустити</button>
+    <button class="btn" id="regenBtn">⟳ Новий масив</button>
+  </div>
+
+  <!-- Array Preview -->
+  <div class="section-title">Вхідний масив</div>
+  <div class="array-preview" id="arrayPreview">—</div>
+
+  <!-- Results -->
+  <div class="section-title" id="resultsTitle">Результати</div>
+  <div class="results-grid" id="resultsGrid"></div>
+
+  <!-- Chart -->
+  <div class="chart-section">
+    <div class="section-title">Порівняння операцій</div>
+    <div class="chart-wrap">
+      <div class="chart-title">Кількість операцій за методом</div>
+      <div class="bars" id="barsEl"></div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Порівняння</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Обміни / переміщення</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-section">
+    <div class="section-title">Журнал подій</div>
+    <div id="log"></div>
+  </div>
+
+</div>
+
+<!-- ══ Library ══════════════════════════════════════════════════════════════ -->
+<script>
+const SortLib = (() => {
+
+  function prepareArray(arr) {
+    const undefinedIndices = [];
+    const data = [];
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i] === undefined) { undefinedIndices.push(i); }
+      else { data.push(arr[i]); }
+    }
+    return { data, undefinedCount: undefinedIndices.length, undefinedIndices };
+  }
+
+  function buildResult(methodName, sortedData, undefinedCount, ascending, comparisons, swaps) {
+    const result = [...sortedData];
+    for (let i = 0; i < undefinedCount; i++) result.push(undefined);
+    return { sorted: result, stats: { method: methodName, order: ascending ? 'зростання' : 'спадання', length: result.length, undefinedCount, comparisons, swaps } };
+  }
+
+  function cmp(a, b, asc) { return asc ? a - b : b - a; }
+
+  // 1. Bubble Sort
+  function bubbleSort(arr, ascending = true) {
+    const { data, undefinedCount } = prepareArray(arr);
+    const n = data.length; let comparisons = 0, swaps = 0;
+    for (let i = 0; i < n - 1; i++) {
+      let swapped = false;
+      for (let j = 0; j < n - i - 1; j++) {
+        comparisons++;
+        if (cmp(data[j], data[j+1], ascending) > 0) { [data[j], data[j+1]] = [data[j+1], data[j]]; swaps++; swapped = true; }
+      }
+      if (!swapped) break;
+    }
+    return buildResult('Bubble Sort (обміну)', data, undefinedCount, ascending, comparisons, swaps);
+  }
+
+  // 2. Selection Sort
+  function selectionSort(arr, ascending = true) {
+    const { data, undefinedCount } = prepareArray(arr);
+    const n = data.length; let comparisons = 0, swaps = 0;
+    for (let i = 0; i < n - 1; i++) {
+      let extremeIdx = i;
+      for (let j = i+1; j < n; j++) { comparisons++; if (cmp(data[j], data[extremeIdx], ascending) < 0) extremeIdx = j; }
+      if (extremeIdx !== i) { [data[i], data[extremeIdx]] = [data[extremeIdx], data[i]]; swaps++; }
+    }
+    return buildResult('Selection Sort (мінімальних елементів)', data, undefinedCount, ascending, comparisons, swaps);
+  }
+
+  // 3. Insertion Sort
+  function insertionSort(arr, ascending = true) {
+    const { data, undefinedCount } = prepareArray(arr);
+    const n = data.length; let comparisons = 0, swaps = 0;
+    for (let i = 1; i < n; i++) {
+      const key = data[i]; let j = i - 1;
+      while (j >= 0) {
+        comparisons++;
+        if (cmp(data[j], key, ascending) > 0) { data[j+1] = data[j]; swaps++; j--; } else break;
+      }
+      data[j+1] = key;
+    }
+    return buildResult('Insertion Sort (вставок)', data, undefinedCount, ascending, comparisons, swaps);
+  }
+
+  // 4. Shell Sort
+  function shellSort(arr, ascending = true) {
+    const { data, undefinedCount } = prepareArray(arr);
+    const n = data.length; let comparisons = 0, swaps = 0;
+    let gap = 1;
+    while (gap < Math.floor(n / 3)) gap = gap * 3 + 1;
+    while (gap >= 1) {
+      for (let i = gap; i < n; i++) {
+        const key = data[i]; let j = i;
+        while (j >= gap) {
+          comparisons++;
+          if (cmp(data[j-gap], key, ascending) > 0) { data[j] = data[j-gap]; swaps++; j -= gap; } else break;
+        }
+        data[j] = key;
+      }
+      gap = Math.floor((gap - 1) / 3);
+    }
+    return buildResult('Shell Sort (Шелла)', data, undefinedCount, ascending, comparisons, swaps);
+  }
+
+  // 5. Quick Sort (Hoare / Quicksort)
+  function quickSort(arr, ascending = true) {
+    const { data, undefinedCount } = prepareArray(arr);
+    let comparisons = 0, swaps = 0;
+
+    function qsort(a, low, high) {
+      if (low >= high) return;
+      if (high - low < 10) {
+        for (let i = low+1; i <= high; i++) {
+          const key = a[i]; let j = i-1;
+          while (j >= low) { comparisons++; if (cmp(a[j], key, ascending) > 0) { a[j+1] = a[j]; swaps++; j--; } else break; }
+          a[j+1] = key;
+        }
+        return;
+      }
+      const mid = Math.floor((low + high) / 2);
+      if (cmp(a[low], a[mid], ascending) > 0) { [a[low], a[mid]] = [a[mid], a[low]]; swaps++; }
+      if (cmp(a[low], a[high], ascending) > 0) { [a[low], a[high]] = [a[high], a[low]]; swaps++; }
+      if (cmp(a[mid], a[high], ascending) > 0) { [a[mid], a[high]] = [a[high], a[mid]]; swaps++; }
+      const pivot = a[mid];
+      [a[mid], a[high-1]] = [a[high-1], a[mid]]; swaps++;
+      let i = low, j = high - 1;
+      while (true) {
+        do { comparisons++; i++; } while (cmp(a[i], pivot, ascending) < 0);
+        do { comparisons++; j--; } while (cmp(a[j], pivot, ascending) > 0);
+        if (i >= j) break;
+        [a[i], a[j]] = [a[j], a[i]]; swaps++;
+      }
+      [a[i], a[high-1]] = [a[high-1], a[i]]; swaps++;
+      qsort(a, low, i-1);
+      qsort(a, i+1, high);
+    }
+
+    if (data.length > 1) qsort(data, 0, data.length - 1);
+    return buildResult('Quick Sort (Хоара)', data, undefinedCount, ascending, comparisons, swaps);
+  }
+
+  return { bubbleSort, selectionSort, insertionSort, shellSort, quickSort };
+})();
+</script>
+
+<!-- ══ UI Logic ══════════════════════════════════════════════════════════════ -->
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let currentArray = [];
+
+const METHODS = [
+  { key: 'bubbleSort',    label: 'Bubble',    shortLabel: 'Bubble' },
+  { key: 'selectionSort', label: 'Selection', shortLabel: 'Select' },
+  { key: 'insertionSort', label: 'Insertion', shortLabel: 'Insert' },
+  { key: 'shellSort',     label: 'Shell',     shortLabel: 'Shell'  },
+  { key: 'quickSort',     label: 'Quick',     shortLabel: 'Quick'  },
+];
+
+// ── Generators ────────────────────────────────────────────────────────────
+function genDense(size = 120) {
+  return Array.from({ length: size }, () => Math.floor(Math.random() * 2000) - 1000);
+}
+
+function genSparse(size = 130, sparsity = 0.2) {
+  const arr = [];
+  for (let i = 0; i < size; i++) {
+    arr[i] = Math.random() < sparsity ? undefined : Math.floor(Math.random() * 2000) - 1000;
+  }
+  return arr;
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────
+const logEl = document.getElementById('log');
+
+function logLine(type, msg) {
+  const ts = new Date().toLocaleTimeString('uk-UA', { hour12: false });
+  const d = document.createElement('div');
+  d.className = `log-line ${type}`;
+  d.innerHTML = `<span class="ts">${ts}</span><span class="msg">${msg}</span>`;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+  console.log(`[${type.toUpperCase()}] ${msg}`);
+}
+
+function clearLog() { logEl.innerHTML = ''; }
+
+// ── Array preview ─────────────────────────────────────────────────────────
+function updateArrayPreview(arr) {
+  const preview = document.getElementById('arrayPreview');
+  const total = arr.length;
+  const undefs = arr.filter(x => x === undefined).length;
+  const display = arr.map(x => x === undefined ? '<span style="color:var(--red)">undef</span>' : x).join(', ');
+  preview.innerHTML = display;
+  logLine('info', `Масив: ${total} елементів, невизначених: ${undefs}`);
+}
+
+// ── Render results ────────────────────────────────────────────────────────
+function renderResults(results, isSparse) {
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+
+  results.forEach(({ result }, idx) => {
+    const s = result.stats;
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.style.animationDelay = `${idx * 0.06}s`;
+
+    const previewNums = result.sorted.slice(0, 20).map(x => x === undefined ? '<span style="color:var(--red)">undef</span>' : x).join(', ');
+    const moreText = result.sorted.length > 20 ? ` <span style="color:var(--muted)">… +${result.sorted.length - 20}</span>` : '';
+
+    card.innerHTML = `
+      <div class="card-method">${s.method}</div>
+      <div class="stat-row"><span class="stat-key">Порядок</span><span class="stat-val order">${s.order}</span></div>
+      <div class="stat-row"><span class="stat-key">Довжина масиву</span><span class="stat-val">${s.length}</span></div>
+      <div class="stat-row"><span class="stat-key">Порівнянь</span><span class="stat-val cmp">${s.comparisons.toLocaleString()}</span></div>
+      <div class="stat-row"><span class="stat-key">Обмінів / переміщень</span><span class="stat-val swp">${s.swaps.toLocaleString()}</span></div>
+      ${s.undefinedCount > 0 ? `<div class="stat-row"><span class="stat-key">undefined елементів</span><span class="stat-val undef">${s.undefinedCount}</span></div>` : ''}
+      <div class="sorted-preview"><span>${previewNums}</span>${moreText}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ── Render chart ──────────────────────────────────────────────────────────
+function renderChart(results) {
+  const barsEl = document.getElementById('barsEl');
+  barsEl.innerHTML = '';
+
+  const maxCmp = Math.max(...results.map(r => r.result.stats.comparisons));
+  const maxSwp = Math.max(...results.map(r => r.result.stats.swaps));
+  const overall = Math.max(maxCmp, maxSwp) || 1;
+
+  results.forEach(({ shortLabel, result }, i) => {
+    const s = result.stats;
+    const hCmp = Math.max(4, Math.round((s.comparisons / overall) * 140));
+    const hSwp = Math.max(4, Math.round((s.swaps / overall) * 140));
+
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.innerHTML = `
+      <div class="bar-track">
+        <div style="display:flex;align-items:flex-end;gap:3px;width:100%;height:160px">
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+            <div class="bar-val">${s.comparisons > 9999 ? (s.comparisons/1000).toFixed(1)+'k' : s.comparisons}</div>
+            <div class="bar-fill cmp" style="height:${hCmp}px"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+            <div class="bar-val">${s.swaps > 9999 ? (s.swaps/1000).toFixed(1)+'k' : s.swaps}</div>
+            <div class="bar-fill swp" style="height:${hSwp}px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bar-name">${shortLabel}</div>
+    `;
+    barsEl.appendChild(col);
+  });
+}
+
+// ── Main run ──────────────────────────────────────────────────────────────
+function run() {
+  clearLog();
+
+  const isSparse = document.querySelector('input[name=arrType]:checked').value === 'sparse';
+  const ascending = document.querySelector('input[name=order]:checked').value === 'asc';
+
+  const arr = currentArray;
+  const undefs = arr.filter(x => x === undefined).length;
+
+  logLine('head', `══ ЗАПУСК · ${isSparse ? 'Розріджений' : 'Звичайний'} масив · ${ascending ? '↑ Зростання' : '↓ Спадання'} ══`);
+
+  if (undefs > 0) {
+    logLine('warn', `Виявлено ${undefs} невизначених (undefined) елементів у масиві!`);
+    logLine('warn', `Вони будуть розміщені в кінці відсортованого масиву.`);
+  }
+
+  const results = METHODS.map(({ key, label, shortLabel }) => {
+    const t0 = performance.now();
+    const result = SortLib[key](arr, ascending);
+    const ms = (performance.now() - t0).toFixed(2);
+    const s = result.stats;
+    logLine('ok', `${s.method}: порівнянь=${s.comparisons.toLocaleString()}, обмінів=${s.swaps.toLocaleString()}, час=${ms}мс`);
+    if (s.undefinedCount > 0) {
+      logLine('warn', `  → ${s.undefinedCount} undefined-елементів переміщено в кінець.`);
+    }
+    return { key, label, shortLabel, result };
+  });
+
+  logLine('info', `Виконано всі 5 алгоритмів.`);
+
+  renderResults(results, isSparse);
+  renderChart(results);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+function regenerate() {
+  const isSparse = document.querySelector('input[name=arrType]:checked').value === 'sparse';
+  currentArray = isSparse ? genSparse(130) : genDense(120);
+  updateArrayPreview(currentArray);
+}
+
+document.getElementById('runBtn').addEventListener('click', run);
+document.getElementById('regenBtn').addEventListener('click', () => { regenerate(); logLine('info', 'Масив перегенеровано.'); });
+
+// switching array type auto-regenerates
+document.querySelectorAll('input[name=arrType]').forEach(r => r.addEventListener('change', regenerate));
+
+// initial load
+regenerate();
+run();
+</script>
+</body>
+</html>
